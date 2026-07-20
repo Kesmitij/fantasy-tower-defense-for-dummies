@@ -1,0 +1,13 @@
+{
+  "name": "fantasy-tower-defense-for-dummies",
+  "version": "1.0.0",
+  "description": "Browser tower defense game — Fantasy Tower Defense for Dummies",
+  "private": true,
+  "scripts": {
+    "test": "node tests/run-tests.js",
+    "verify": "node tests/run-tests.js && node tests/verify-structure.js",
+    "start": "npx --yes serve ."
+  },
+  "keywords": ["tower-defense", "game", "browser"],
+  "license": "MIT"
+}

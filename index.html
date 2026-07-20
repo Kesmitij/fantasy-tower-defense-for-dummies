@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#1a2744" />
+  <title>Fantasy Tower Defense for Dummies</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="icon" type="image/png" href="assets/ui/logo.png" />
+</head>
+<body>
+  <div id="app">
+    <!-- Main Menu -->
+    <section id="screen-menu" class="screen active">
+      <div class="menu-bg"></div>
+      <div class="menu-content">
+        <img id="logo-img" class="logo" src="assets/ui/logo.png" alt="Fantasy Tower Defense for Dummies" />
+        <h1 class="title">Fantasy Tower Defense<br /><span>for Dummies</span></h1>
+        <p class="tagline">You're the new Tower Warden. Don't panic — the towers do most of the work.</p>
+        <div class="menu-buttons">
+          <button id="btn-continue" class="btn btn-primary" type="button">Continue</button>
+          <button id="btn-new-game" class="btn btn-secondary" type="button">New Game</button>
+          <button id="btn-workshop" class="btn" type="button">Tower Workshop</button>
+          <button id="btn-codex" class="btn" type="button">Story Codex</button>
+          <button id="btn-settings" class="btn" type="button">Settings</button>
+        </div>
+        <div class="menu-meta">
+          <span id="menu-essence">Essence: 0</span>
+          <span id="menu-progress">Map: 0/20</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- World Map -->
+    <section id="screen-map" class="screen">
+      <header class="screen-header">
+        <button id="btn-map-back" class="btn btn-small" type="button">← Menu</button>
+        <h2>Kingdom Map</h2>
+        <div class="header-stats">
+          <span id="map-essence">✦ 0</span>
+        </div>
+      </header>
+      <div id="map-container" class="map-container">
+        <canvas id="map-canvas" width="960" height="640"></canvas>
+        <div id="map-tooltip" class="map-tooltip hidden"></div>
+      </div>
+      <div id="map-node-panel" class="side-panel hidden">
+        <h3 id="node-title">Level</h3>
+        <p id="node-desc"></p>
+        <p id="node-meta" class="muted"></p>
+        <button id="btn-play-level" class="btn btn-primary" type="button">Defend!</button>
+        <button id="btn-close-node" class="btn btn-small" type="button">Close</button>
+      </div>
+    </section>
+
+    <!-- Story Dialogue -->
+    <section id="screen-story" class="screen">
+      <div class="story-box">
+        <img id="story-portrait" class="story-portrait" src="" alt="" />
+        <div class="story-text-wrap">
+          <h3 id="story-speaker">Narrator</h3>
+          <p id="story-text"></p>
+          <button id="btn-story-next" class="btn btn-primary" type="button">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Match -->
+    <section id="screen-match" class="screen">
+      <div id="match-wrap">
+        <canvas id="game-canvas" width="960" height="540"></canvas>
+        <div id="match-hud">
+          <div class="hud-top">
+            <span id="hud-gold" class="hud-pill">🪙 100</span>
+            <span id="hud-lives" class="hud-pill">❤ 20</span>
+            <span id="hud-wave" class="hud-pill">Wave 1/10</span>
+            <span id="hud-level-name" class="hud-pill hud-name">Level</span>
+          </div>
+          <div class="hud-controls">
+            <button id="btn-pause" class="btn btn-small" type="button" title="Pause">⏸</button>
+            <button id="btn-speed" class="btn btn-small" type="button" title="Speed">1×</button>
+            <button id="btn-start-wave" class="btn btn-small btn-primary" type="button">Start Wave</button>
+            <button id="btn-quit-match" class="btn btn-small" type="button">Retreat</button>
+          </div>
+          <div id="tower-bar" class="tower-bar"></div>
+          <div id="tower-info" class="tower-info hidden">
+            <h4 id="info-name">Tower</h4>
+            <p id="info-stats" class="muted"></p>
+            <div class="info-actions">
+              <button id="btn-upgrade" class="btn btn-small btn-primary" type="button">Upgrade</button>
+              <button id="btn-sell" class="btn btn-small" type="button">Sell</button>
+              <button id="btn-deselect" class="btn btn-small" type="button">✕</button>
+            </div>
+          </div>
+          <div id="placement-hint" class="placement-hint hidden">Tap a green spot to place. Tap tower again to cancel.</div>
+        </div>
+        <div id="pause-overlay" class="overlay hidden">
+          <div class="overlay-card">
+            <h2>Paused</h2>
+            <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+            <button id="btn-pause-quit" class="btn" type="button">Quit to Map</button>
+          </div>
+        </div>
+        <div id="result-overlay" class="overlay hidden">
+          <div class="overlay-card">
+            <h2 id="result-title">Victory!</h2>
+            <p id="result-stats"></p>
+            <p id="result-rewards" class="rewards"></p>
+            <button id="btn-result-continue" class="btn btn-primary" type="button">Continue</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tower Workshop -->
+    <section id="screen-workshop" class="screen">
+      <header class="screen-header">
+        <button id="btn-workshop-back" class="btn btn-small" type="button">← Menu</button>
+        <h2>Tower Workshop</h2>
+        <div class="header-stats"><span id="workshop-essence">✦ 0</span></div>
+      </header>
+      <div id="workshop-list" class="card-grid"></div>
+      <div id="workshop-detail" class="side-panel hidden">
+        <img id="ws-img" class="ws-img" src="" alt="" />
+        <h3 id="ws-name">Tower</h3>
+        <p id="ws-desc"></p>
+        <p id="ws-level" class="muted"></p>
+        <p id="ws-stats"></p>
+        <button id="btn-ws-upgrade" class="btn btn-primary" type="button">Upgrade Permanent</button>
+        <button id="btn-ws-close" class="btn btn-small" type="button">Close</button>
+      </div>
+    </section>
+
+    <!-- Story Codex -->
+    <section id="screen-codex" class="screen">
+      <header class="screen-header">
+        <button id="btn-codex-back" class="btn btn-small" type="button">← Menu</button>
+        <h2>Story Codex</h2>
+      </header>
+      <div id="codex-list" class="card-grid"></div>
+      <div id="codex-detail" class="side-panel hidden">
+        <h3 id="codex-title">Chapter</h3>
+        <p id="codex-body"></p>
+        <button id="btn-codex-close" class="btn btn-small" type="button">Close</button>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="screen-settings" class="screen">
+      <header class="screen-header">
+        <button id="btn-settings-back" class="btn btn-small" type="button">← Menu</button>
+        <h2>Settings</h2>
+      </header>
+      <div class="settings-panel">
+        <label class="setting-row">
+          <span>Sound</span>
+          <input id="set-sound" type="checkbox" checked />
+        </label>
+        <label class="setting-row">
+          <span>Quality</span>
+          <select id="set-quality">
+            <option value="high">High</option>
+            <option value="medium" selected>Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
+        <button id="btn-reset-progress" class="btn btn-danger" type="button">Reset All Progress</button>
+        <p class="muted">Reset clears unlocked towers, map progress, essence, and stats. This cannot be undone.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Core data & systems (order matters) -->
+  <script src="js/core/utils.js"></script>
+  <script src="js/data/towers.js"></script>
+  <script src="js/data/enemies.js"></script>
+  <script src="js/data/levels.js"></script>
+  <script src="js/data/story.js"></script>
+  <script src="js/data/achievements.js"></script>
+  <script src="js/core/save.js"></script>
+  <script src="js/core/path.js"></script>
+  <script src="js/core/combat.js"></script>
+  <script src="js/core/match.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ui/renderer.js"></script>
+  <script src="js/ui/screens.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
