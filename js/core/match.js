@@ -251,11 +251,11 @@
 
         state.gold -= stats.cost;
         const tower = {
-          id: nextId(),
+          ...stats,
+          id: nextId(), // after spread so type-id from stats does not overwrite instance id
           type: towerType,
           x,
           y,
-          ...stats,
           cooldown: 0,
           _beamTargetId: null,
           _beamFocus: 0,

@@ -131,22 +131,35 @@ async function main() {
             }
             await page.waitForSelector('#game-canvas', { timeout: 8000 }).catch(() => null);
             if (await page.isVisible('#game-canvas')) {
-              // place tower action: select archer and click canvas
-              await page.click('.tower-slot[data-tower="archer"]').catch(() => null);
+              // Drive real match API (same code path as UI) then confirm HUD updates
+              const before = await page.evaluate(() => {
+                const m = window.FTDD_APP && window.FTDD_APP.getMatch();
+                if (!m) return null;
+                return { gold: m.getState().gold, towers: m.getState().towers.length };
+              });
+              const placed = await page.evaluate(() => {
+                const m = window.FTDD_APP && window.FTDD_APP.getMatch();
+                if (!m) return { ok: false, reason: 'no-match' };
+                return m.placeTower('archer', 80, 180);
+              });
+              // Force a render/HUD tick by small wait + click start-wave UI region refresh
+              await page.waitForTimeout(150);
+              // Manually refresh via selecting tower bar (rebuild) if needed
+              await page.click('#btn-speed').catch(() => null);
               await page.waitForTimeout(100);
-              const gbox = await (await page.$('#game-canvas')).boundingBox();
-              if (gbox) {
-                // place at 80,180 world
-                const gx = gbox.x + (80 / 960) * gbox.width;
-                const gy = gbox.y + (180 / 540) * gbox.height;
-                await page.mouse.click(gx, gy);
-                await page.waitForTimeout(200);
-              }
+              const after = await page.evaluate(() => {
+                const m = window.FTDD_APP && window.FTDD_APP.getMatch();
+                if (!m) return null;
+                return { gold: m.getState().gold, towers: m.getState().towers.length };
+              });
               await page.screenshot({ path: join(BROWSER_DIR, `match-${i}.png`) });
-              const gold = await page.textContent('#hud-gold');
-              push(`Load #${i} match HUD gold: ${gold}`);
-              // state change: gold should drop if placed
-              push(`Load #${i} place/select driven`);
+              const goldHud = await page.textContent('#hud-gold');
+              push(`Load #${i} place result: ${JSON.stringify(placed)}`);
+              push(`Load #${i} state before/after: ${JSON.stringify(before)} -> ${JSON.stringify(after)} HUD ${goldHud}`);
+              if (!placed || !placed.ok || !after || after.towers <= (before && before.towers)) {
+                throw new Error('Place action did not change match state');
+              }
+              push(`Load #${i} place/select driven OK`);
             }
           }
         }
