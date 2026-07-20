@@ -2,16 +2,13 @@
 
 A beginner-friendly medieval fantasy tower defense game that runs entirely in the browser.
 
-## Play
+## Play online (GitHub Pages)
 
-Open `index.html` via a local static server (recommended):
+**https://kesmitij.github.io/fantasy-tower-defense-for-dummies/**
 
-```bash
-npx --yes serve .
-# or: python -m http.server 8080
-```
+No install and no local server — open the link in any modern browser (desktop or mobile).
 
-Then visit the printed URL. Double-clicking `index.html` also works (plain scripts, no ES modules).
+The site deploys automatically from the `main` branch via GitHub Actions (`.github/workflows/pages.yml`).
 
 ## Features
 
@@ -22,10 +19,13 @@ Then visit the printed URL. Double-clicking `index.html` also works (plain scrip
 - **localStorage** save: unlocks, permanent levels, map progress, stats, story flags
 - Touch-friendly UI, pause, 1×/2× speed, sell/upgrade
 
-## Tests
+## Develop / test (optional)
 
 ```bash
+git clone https://github.com/Kesmitij/fantasy-tower-defense-for-dummies.git
+cd fantasy-tower-defense-for-dummies
 node tests/run-tests.js
+npx --yes serve .
 ```
 
 ## Project layout
@@ -39,6 +39,7 @@ js/ui/              Renderer, screens
 js/game.js          App controller
 assets/             Grok Imagine–generated art
 tests/              Pure-logic unit tests
+.github/workflows/  GitHub Pages deploy
 ```
 
 ## License
