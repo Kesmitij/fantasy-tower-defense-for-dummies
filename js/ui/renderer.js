@@ -47,7 +47,7 @@
     ctx.restore();
   };
 
-  FTDD.renderMatch = function (canvas, match, hover) {
+  FTDD.renderMatch = function (canvas, match, hover, placeFlash) {
     const ctx = canvas.getContext('2d');
     const st = match.getState();
     const w = st.width;
@@ -96,19 +96,38 @@
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
     ctx.stroke();
 
+    // path label for beginners
+    if (st.towers.length === 0 && pts.length > 1) {
+      const mid = pts[Math.floor(pts.length / 2)];
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      const label = '← Enemy path — build on the GRASS beside it →';
+      const tw = ctx.measureText(label).width;
+      ctx.fillRect(mid.x - tw / 2 - 8, mid.y - 22, tw + 16, 22);
+      ctx.fillStyle = '#f0c14b';
+      ctx.fillText(label, mid.x, mid.y - 6);
+    }
+
     // spawn / castle markers
     const start = pts[0];
     const end = pts[pts.length - 1];
-    ctx.fillStyle = 'rgba(200,50,50,0.7)';
+    ctx.fillStyle = 'rgba(200,50,50,0.85)';
     ctx.beginPath();
-    ctx.arc(start.x, start.y, 14, 0, Math.PI * 2);
+    ctx.arc(start.x, start.y, 16, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(80,160,255,0.85)';
-    ctx.fillRect(end.x - 16, end.y - 16, 32, 32);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('IN', start.x, start.y + 4);
+    ctx.fillStyle = 'rgba(80,160,255,0.9)';
+    ctx.fillRect(end.x - 18, end.y - 18, 36, 36);
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 12px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('🏰', end.x, end.y + 4);
+    ctx.fillText('🏰', end.x, end.y + 5);
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillStyle = '#dceeff';
+    ctx.fillText('CASTLE', end.x, end.y + 28);
 
     // placement ghost
     if (st.placingType && hover) {
@@ -140,9 +159,9 @@
       }
       const img = getImg(t.asset);
       if (img && img.complete && img.naturalWidth) {
-        ctx.drawImage(img, t.x - 20, t.y - 24, 40, 48);
+        ctx.drawImage(img, t.x - 28, t.y - 34, 56, 64);
       } else {
-        FTDD.drawFallbackTower(ctx, t.x, t.y, t.color, 18);
+        FTDD.drawFallbackTower(ctx, t.x, t.y, t.color, 22);
       }
       // tier pips
       if (t.upgradeTier > 0) {
@@ -177,13 +196,26 @@
       ctx.fillText('🐉', d.x - 6, d.y + 4);
     });
 
+    // place flash feedback
+    if (placeFlash && placeFlash.t > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, placeFlash.t * 2);
+      ctx.beginPath();
+      ctx.arc(placeFlash.x, placeFlash.y, 28, 0, Math.PI * 2);
+      ctx.strokeStyle = placeFlash.ok ? '#2ecc71' : '#e74c3c';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // enemies
     st.enemies.forEach((e) => {
       const img = getImg(e.asset);
+      const drawR = Math.max(14, e.radius + 4);
       if (img && img.complete && img.naturalWidth) {
-        ctx.drawImage(img, e.x - e.radius - 2, e.y - e.radius - 2, (e.radius + 2) * 2, (e.radius + 2) * 2);
+        ctx.drawImage(img, e.x - drawR, e.y - drawR, drawR * 2, drawR * 2);
       } else {
-        FTDD.drawFallbackEnemy(ctx, e.x, e.y, e.color, e.radius);
+        FTDD.drawFallbackEnemy(ctx, e.x, e.y, e.color, drawR);
       }
       // status tints
       if ((e.slowTimer || 0) > 0) {

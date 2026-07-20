@@ -212,10 +212,20 @@
       selectPlace(towerType) {
         if (state.status !== 'playing') return false;
         if (unlocked.indexOf(towerType) < 0 && state.unlockedTowers.indexOf(towerType) < 0) return false;
+        // Toggle off only when re-selecting the active place tool (explicit cancel)
         if (state.placingType === towerType) {
           state.placingType = null;
           return false;
         }
+        state.placingType = towerType;
+        state.selectedTowerId = null;
+        return true;
+      },
+
+      /** Force enter place mode without toggle-off (for tutorials / after successful place). */
+      forcePlace(towerType) {
+        if (state.status !== 'playing') return false;
+        if (state.unlockedTowers.indexOf(towerType) < 0) return false;
         state.placingType = towerType;
         state.selectedTowerId = null;
         return true;

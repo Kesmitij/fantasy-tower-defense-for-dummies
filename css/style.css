@@ -225,11 +225,83 @@ html, body {
   width: 100%;
   flex: 1;
   min-height: 200px;
-  max-height: calc(100vh - 140px);
+  max-height: calc(100vh - 180px);
   object-fit: contain;
   background: #1a3a2a;
   touch-action: none;
   cursor: crosshair;
+}
+
+.howto-banner {
+  flex-shrink: 0;
+  background: linear-gradient(90deg, #1a2744, #2a4060);
+  border-bottom: 2px solid var(--gold);
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  padding: 0.55rem 0.75rem;
+  text-align: center;
+  z-index: 6;
+}
+.howto-banner.active-place {
+  background: linear-gradient(90deg, #1a4030, #2a6040);
+  border-bottom-color: var(--success);
+}
+.howto-banner strong { color: var(--gold); }
+.howto-banner em { color: var(--essence); font-style: normal; font-weight: 600; }
+
+.place-toast {
+  position: absolute;
+  left: 50%;
+  top: 3.5rem;
+  transform: translateX(-50%);
+  z-index: 12;
+  background: rgba(15, 23, 41, 0.95);
+  border: 2px solid var(--danger);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 0.55rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  max-width: 92%;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+}
+.place-toast.hidden { display: none; }
+
+.tower-bar-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0 0 0.25rem 0.15rem;
+}
+
+.help-card {
+  max-width: 440px;
+  text-align: left;
+}
+.help-card h2 {
+  text-align: center;
+}
+.help-steps {
+  margin: 0.5rem 0 0.75rem 1.1rem;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.help-steps li { font-size: 0.95rem; }
+.help-card .btn { width: 100%; margin-top: 0.35rem; }
+
+/* Emphasize selected tower in bar */
+.tower-slot.selected {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 3px rgba(240, 193, 75, 0.55);
+  transform: translateY(-2px);
+}
+.tower-slot img {
+  width: 40px !important;
+  height: 40px !important;
 }
 #match-hud {
   flex-shrink: 0;

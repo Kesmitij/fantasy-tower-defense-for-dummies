@@ -20,6 +20,7 @@
         <div class="menu-buttons">
           <button id="btn-continue" class="btn btn-primary" type="button">Continue</button>
           <button id="btn-new-game" class="btn btn-secondary" type="button">New Game</button>
+          <button id="btn-menu-help" class="btn" type="button">How to Play</button>
           <button id="btn-workshop" class="btn" type="button">Tower Workshop</button>
           <button id="btn-codex" class="btn" type="button">Story Codex</button>
           <button id="btn-settings" class="btn" type="button">Settings</button>
@@ -68,7 +69,11 @@
     <!-- Match -->
     <section id="screen-match" class="screen">
       <div id="match-wrap">
+        <div id="howto-banner" class="howto-banner">
+          <strong>How to play:</strong> ① Tap a tower at the bottom ② Tap grass beside the brown path ③ Press <em>Start Wave</em>
+        </div>
         <canvas id="game-canvas" width="960" height="540"></canvas>
+        <div id="place-toast" class="place-toast hidden" role="status"></div>
         <div id="match-hud">
           <div class="hud-top">
             <span id="hud-gold" class="hud-pill">🪙 100</span>
@@ -80,8 +85,10 @@
             <button id="btn-pause" class="btn btn-small" type="button" title="Pause">⏸</button>
             <button id="btn-speed" class="btn btn-small" type="button" title="Speed">1×</button>
             <button id="btn-start-wave" class="btn btn-small btn-primary" type="button">Start Wave</button>
+            <button id="btn-help" class="btn btn-small" type="button" title="How to play">?</button>
             <button id="btn-quit-match" class="btn btn-small" type="button">Retreat</button>
           </div>
+          <p class="tower-bar-label">Build towers (tap one, then tap the map):</p>
           <div id="tower-bar" class="tower-bar"></div>
           <div id="tower-info" class="tower-info hidden">
             <h4 id="info-name">Tower</h4>
@@ -111,6 +118,25 @@
         </div>
       </div>
     </section>
+
+    <!-- How to Play (global) -->
+    <div id="help-overlay" class="overlay hidden">
+      <div class="overlay-card help-card">
+        <h2>How to Play</h2>
+        <ol class="help-steps">
+          <li><strong>World map:</strong> Tap a glowing level node, then <em>Defend!</em></li>
+          <li><strong>Build:</strong> Tap a tower button at the bottom of the screen.</li>
+          <li><strong>Place:</strong> Tap the green grass <em>beside</em> the brown path (not on the path).</li>
+          <li><strong>Green circle</strong> = good spot. <strong>Red circle</strong> = blocked.</li>
+          <li><strong>Start Wave</strong> sends enemies along the path toward your castle 🏰.</li>
+          <li>Kill enemies for <strong>gold</strong>. Spend gold to build and upgrade towers.</li>
+          <li>If enemies reach the castle, you lose a life. Lives hit 0 = defeat.</li>
+          <li>Tap a placed tower to <strong>Upgrade</strong> or <strong>Sell</strong> it.</li>
+        </ol>
+        <p class="muted">Tip: Place a few towers first, then press Start Wave. You can build during waves too!</p>
+        <button id="btn-help-close" class="btn btn-primary" type="button">Got it — let's defend!</button>
+      </div>
+    </div>
 
     <!-- Tower Workshop -->
     <section id="screen-workshop" class="screen">

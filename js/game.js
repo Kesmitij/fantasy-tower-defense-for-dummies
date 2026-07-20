@@ -14,6 +14,9 @@
   let storyCallback = null;
   let pendingLevel = null;
   let wsSelected = null;
+  let lastTowerBarKey = '';
+  let lastGoldHud = -1;
+  let placeFlash = null; // {x,y,ok,t}
 
   function $(id) {
     return document.getElementById(id);
@@ -80,6 +83,63 @@
     $('map-node-panel').classList.remove('hidden');
   }
 
+  function refreshTowerBar(force) {
+    if (!match) return;
+    const st = match.getState();
+    const key =
+      st.placingType +
+      '|' +
+      Math.floor(st.gold) +
+      '|' +
+      (save.unlockedTowers || []).join(',') +
+      '|' +
+      st.towers.length;
+    if (!force && key === lastTowerBarKey) return;
+    lastTowerBarKey = key;
+    FTDD.Screens.buildTowerBar(match, save.unlockedTowers);
+  }
+
+  function updateHowToBanner() {
+    const banner = $('howto-banner');
+    if (!banner || !match) return;
+    const st = match.getState();
+    if (st.placingType) {
+      const def = FTDD.TOWERS[st.placingType];
+      banner.innerHTML =
+        '<strong>Placing ' +
+        (def ? def.name : st.placingType) +
+        '</strong> — tap the grass <em>beside</em> the path (green circle = OK). Tap the tower button again to cancel.';
+      banner.classList.add('active-place');
+    } else if (st.towers.length === 0) {
+      banner.innerHTML =
+        '<strong>How to play:</strong> ① Tap a tower at the bottom ② Tap grass beside the brown path ③ Press <em>Start Wave</em>';
+      banner.classList.remove('active-place');
+    } else if (!st.waveActive && st.enemies.length === 0 && st.spawnQueue.length === 0) {
+      banner.innerHTML =
+        'Towers ready! Press <strong>Start Wave</strong> when you want enemies to come. You can still build more first.';
+      banner.classList.remove('active-place');
+    } else {
+      banner.innerHTML =
+        'Tap a placed tower to upgrade/sell · Tap a bottom tower then the map to build more · Path = enemies only';
+      banner.classList.remove('active-place');
+    }
+  }
+
+  function showHelpOverlay() {
+    const el = $('help-overlay');
+    if (el) el.classList.remove('hidden');
+    if (match) match.setPaused(true);
+  }
+
+  function hideHelpOverlay() {
+    const el = $('help-overlay');
+    if (el) el.classList.add('hidden');
+    if (match) {
+      match.setPaused(false);
+      lastTs = 0;
+    }
+  }
+
   function beginMatch(level) {
     pendingLevel = level;
     const start = function () {
@@ -87,14 +147,32 @@
         towerLevels: save.towerLevels,
         unlockedTowers: save.unlockedTowers,
       });
+      lastTowerBarKey = '';
+      placeFlash = null;
+      hover = null;
       FTDD.Screens.show('screen-match');
       $('pause-overlay').classList.add('hidden');
       $('result-overlay').classList.add('hidden');
-      FTDD.Screens.buildTowerBar(match, save.unlockedTowers);
+      if ($('help-overlay')) $('help-overlay').classList.add('hidden');
+      refreshTowerBar(true);
       FTDD.Screens.updateHud(match);
+      updateHowToBanner();
       lastTs = 0;
       startMatchLoop();
       FTDD.Audio.click();
+
+      // First-time / first-level tutorial: show help + pre-select Archer
+      const showTutorial = !save.storyFlags.howto_seen || level.id === 'l01';
+      if (showTutorial) {
+        save.storyFlags.howto_seen = true;
+        persist();
+        // Pre-select cheapest unlocked tower so first tap places
+        const pick = (save.unlockedTowers || []).find((id) => FTDD.TOWERS[id]) || 'archer';
+        match.forcePlace(pick);
+        refreshTowerBar(true);
+        updateHowToBanner();
+        showHelpOverlay();
+      }
     };
     if (level.storyBefore && !save.storyFlags[level.storyBefore + '_seen']) {
       save.storyFlags[level.storyBefore + '_seen'] = true;
@@ -121,9 +199,17 @@
       const st = match.getState();
       if (st.kills > prevKills && save.settings.sound) FTDD.Audio.death();
 
-      FTDD.renderMatch($('game-canvas'), match, hover);
+      if (placeFlash) {
+        placeFlash.t -= dt;
+        if (placeFlash.t <= 0) placeFlash = null;
+      }
+
+      FTDD.renderMatch($('game-canvas'), match, hover, placeFlash);
       FTDD.Screens.updateHud(match);
-      FTDD.Screens.buildTowerBar(match, save.unlockedTowers);
+      // Rebuild tower bar only when gold / selection / count change (never every frame)
+      refreshTowerBar(false);
+      if (Math.floor(st.gold) !== lastGoldHud) lastGoldHud = Math.floor(st.gold);
+      updateHowToBanner();
 
       if (st.status === 'won') {
         onMatchEnd(true);
@@ -311,20 +397,44 @@
 
     function handleMatchTap(pt) {
       const st = match.getState();
-      if (st.status !== 'playing') return;
+      if (st.status !== 'playing' || st.paused) return;
       if (st.placingType) {
-        const res = match.placeTower(st.placingType, pt.x, pt.y);
+        const placing = st.placingType;
+        const res = match.placeTower(placing, pt.x, pt.y);
+        placeFlash = { x: pt.x, y: pt.y, ok: !!res.ok, t: 0.55, reason: res.reason };
         if (res.ok) {
           FTDD.Audio.place();
           save.stats.towersBuilt = (save.stats.towersBuilt || 0) + 1;
+          // Stay in place mode for rapid building with same tower type
+          match.forcePlace(placing);
+        } else {
+          FTDD.Audio.hit();
+          const msg = $('place-toast');
+          if (msg) {
+            const why =
+              res.reason === 'path'
+                ? 'Too close to the path — place on the grass beside it.'
+                : res.reason === 'gold'
+                  ? 'Not enough gold.'
+                  : res.reason === 'tower'
+                    ? 'Too close to another tower.'
+                    : res.reason === 'bounds'
+                      ? 'Too close to the edge of the map.'
+                      : 'Cannot place here.';
+            msg.textContent = why;
+            msg.classList.remove('hidden');
+            clearTimeout(msg._hide);
+            msg._hide = setTimeout(() => msg.classList.add('hidden'), 1800);
+          }
         }
         FTDD.Screens.updateHud(match);
-        FTDD.Screens.buildTowerBar(match, save.unlockedTowers);
+        refreshTowerBar(true);
+        updateHowToBanner();
         return;
       }
-      // select tower
+      // select tower — generous touch radius
       let best = null;
-      let bestD = 28;
+      let bestD = 40;
       st.towers.forEach((t) => {
         const d = FTDD.dist(pt.x, pt.y, t.x, t.y);
         if (d < bestD) {
@@ -337,8 +447,16 @@
         FTDD.Audio.click();
       } else {
         match.selectTower(null);
+        const toast = $('place-toast');
+        if (toast) {
+          toast.textContent = 'Select a tower from the bar below, then tap the grass beside the path.';
+          toast.classList.remove('hidden');
+          clearTimeout(toast._hide);
+          toast._hide = setTimeout(() => toast.classList.add('hidden'), 2200);
+        }
       }
       FTDD.Screens.updateHud(match);
+      updateHowToBanner();
     }
 
     // Tower bar delegation
@@ -348,8 +466,16 @@
       const id = slot.dataset.tower;
       match.selectPlace(id);
       FTDD.Audio.click();
-      FTDD.Screens.buildTowerBar(match, save.unlockedTowers);
+      refreshTowerBar(true);
       FTDD.Screens.updateHud(match);
+      updateHowToBanner();
+      const toast = $('place-toast');
+      if (toast && match.getState().placingType) {
+        toast.textContent = 'Now tap the map grass beside the brown path to build.';
+        toast.classList.remove('hidden');
+        clearTimeout(toast._hide);
+        toast._hide = setTimeout(() => toast.classList.add('hidden'), 2500);
+      }
     });
 
     $('btn-upgrade').addEventListener('click', () => {
@@ -381,6 +507,28 @@
       $('pause-overlay').classList.add('hidden');
       lastTs = 0;
     });
+    if ($('btn-help')) {
+      $('btn-help').addEventListener('click', () => {
+        FTDD.Audio.click();
+        showHelpOverlay();
+      });
+    }
+    if ($('btn-help-close')) {
+      $('btn-help-close').addEventListener('click', () => {
+        FTDD.Audio.click();
+        hideHelpOverlay();
+      });
+    }
+    if ($('btn-menu-help')) {
+      $('btn-menu-help').addEventListener('click', () => {
+        FTDD.Audio.click();
+        showHelpOverlay();
+        // not in match — don't unpause nonsense
+        if (!match) {
+          /* keep overlay only */
+        }
+      });
+    }
     $('btn-pause-quit').addEventListener('click', () => {
       stopMatchLoop();
       match = null;

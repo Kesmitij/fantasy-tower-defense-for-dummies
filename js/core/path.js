@@ -86,8 +86,9 @@
    */
   FTDD.canPlaceTower = function (path, x, y, towers, opts) {
     opts = opts || {};
-    const pathClear = opts.pathClearance != null ? opts.pathClearance : 36;
-    const towerClear = opts.towerClearance != null ? opts.towerClearance : 40;
+    // Slightly forgiving clearance so beginners can place beside the path more easily
+    const pathClear = opts.pathClearance != null ? opts.pathClearance : 30;
+    const towerClear = opts.towerClearance != null ? opts.towerClearance : 36;
     const margin = opts.margin != null ? opts.margin : 20;
     const width = opts.width != null ? opts.width : 960;
     const height = opts.height != null ? opts.height : 540;
