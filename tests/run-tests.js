@@ -311,6 +311,163 @@ function makeEnemy(overrides) {
   ok('ballista damages armored', res.hits.length === 1 && res.hits[0].damage > 0);
 }
 
+section('Summon specials: Barracks units + Dragon Roost (real match path)');
+{
+  // Barracks: place tower, step match, assert path units spawn and damage enemies
+  const level = FTDD.deepClone(FTDD.getLevel('l01'));
+  level.waves = [{ delay: 0.15, enemies: [['goblin', 4]], waveIndex: 0, difficulty: 0.7 }];
+  level.startGold = 500;
+  level.lives = 20;
+  const m = FTDD.createMatch(level, {
+    unlockedTowers: ['barracks', 'archer'],
+    towerLevels: {},
+  });
+  // Place barracks off the path (meadow path y=270 at x~80 zone — use known clear spot)
+  const place = m.placeTower('barracks', 80, 180);
+  ok('barracks place ok', place.ok, JSON.stringify(place));
+  // Force ready-to-summon: clear summon cooldown so first step can spawn
+  const st0 = m.getState();
+  st0.towers.forEach((t) => {
+    if (t.type === 'barracks') {
+      t._summonCd = 0;
+      // faster spawns for test
+      if (t.special) t.special.spawnInterval = 1;
+    }
+  });
+  // Step enough for at least one barracks unit without enemies first
+  for (let i = 0; i < 30; i++) m.step(0.1);
+  const unitsAfter = m.getState().units.length;
+  ok('barracks spawns units on path', unitsAfter >= 1, 'units=' + unitsAfter);
+
+  // Start wave and let units fight — supercharge unit dps, step until kills or timeout
+  m.startWave();
+  const killsBefore = m.getState().kills;
+  const enemyHpBefore = () => m.getState().enemies.reduce((s, e) => s + e.hp, 0);
+  // wait for enemies to exist
+  for (let i = 0; i < 40 && m.getState().enemies.length === 0; i++) m.step(0.1);
+  const hadEnemies = m.getState().enemies.length > 0;
+  ok('barracks test spawned enemies', hadEnemies);
+  // boost unit damage for determinism (still using real fight loop)
+  m.getState().units.forEach((u) => {
+    u.dps = 200;
+    u.hp = 500;
+  });
+  let damaged = false;
+  let hpStart = enemyHpBefore();
+  for (let i = 0; i < 80; i++) {
+    m.step(0.1);
+    // keep units strong
+    m.getState().units.forEach((u) => {
+      u.dps = 200;
+    });
+    if (m.getState().kills > killsBefore || enemyHpBefore() < hpStart - 1) {
+      damaged = true;
+      break;
+    }
+  }
+  ok(
+    'barracks units deal damage or kill',
+    damaged || m.getState().kills > killsBefore,
+    'kills=' + m.getState().kills + ' units=' + m.getState().units.length
+  );
+}
+
+{
+  // Dragon Roost: place, step, assert dragon spawns and deals damage via real match.step
+  const level = FTDD.deepClone(FTDD.getLevel('l01'));
+  level.waves = [{ delay: 0.15, enemies: [['goblin', 3]], waveIndex: 0, difficulty: 0.7 }];
+  level.startGold = 800;
+  const m = FTDD.createMatch(level, {
+    unlockedTowers: ['dragon', 'archer'],
+    towerLevels: {},
+  });
+  const place = m.placeTower('dragon', 80, 180);
+  ok('dragon roost place ok', place.ok, JSON.stringify(place));
+  // Ready dragon cooldown and ensure attack fires
+  m.getState().towers.forEach((t) => {
+    if (t.type === 'dragon') {
+      t._dragonCd = 0;
+      t.cooldown = 0;
+      t.fireRate = 1;
+      if (t.special) {
+        t.special.cooldown = 2;
+        t.special.duration = 10;
+        t.special.dps = 80;
+        t.special.dragonRange = 300;
+      }
+    }
+  });
+  m.startWave();
+  for (let i = 0; i < 40 && m.getState().enemies.length === 0; i++) m.step(0.1);
+  // Step until dragon appears (towerAttack dragon path runs when cooldown ready)
+  let dragonSeen = 0;
+  for (let i = 0; i < 50; i++) {
+    m.getState().towers.forEach((t) => {
+      if (t.type === 'dragon') {
+        t.cooldown = 0;
+        if (t._dragonCd > 0.05) t._dragonCd = 0;
+      }
+    });
+    m.step(0.1);
+    dragonSeen = Math.max(dragonSeen, m.getState().dragons.length);
+    if (dragonSeen >= 1) break;
+  }
+  ok('dragon roost spawns dragon', dragonSeen >= 1, 'dragonsPeak=' + dragonSeen + ' now=' + m.getState().dragons.length);
+
+  // Damage: boost dragon dps and ensure enemies in range
+  const kills0 = m.getState().kills;
+  m.getState().dragons.forEach((d) => {
+    d.dps = 200;
+    d.range = 400;
+    d.life = 20;
+    d.attackCd = 0;
+  });
+  // Move enemies near dragon if needed
+  const dr = m.getState().dragons[0];
+  if (dr) {
+    m.getState().enemies.forEach((e) => {
+      e.x = dr.x + 10;
+      e.y = dr.y + 10;
+    });
+  }
+  let dragonDamage = false;
+  const hp0 = m.getState().enemies.reduce((s, e) => s + e.hp, 0);
+  for (let i = 0; i < 60; i++) {
+    m.getState().dragons.forEach((d) => {
+      d.dps = 200;
+      d.attackCd = 0;
+    });
+    m.step(0.1);
+    const hp1 = m.getState().enemies.reduce((s, e) => s + e.hp, 0);
+    if (m.getState().kills > kills0 || hp1 < hp0 - 0.5) {
+      dragonDamage = true;
+      break;
+    }
+  }
+  ok(
+    'dragon deals damage to enemies',
+    dragonDamage,
+    'kills=' + m.getState().kills + ' dragons=' + m.getState().dragons.length
+  );
+}
+
+// Also assert towerAttack dragon path calls spawnDragon callback
+{
+  let spawned = null;
+  const tower = Object.assign(FTDD.buildTowerStats('dragon', 0, 0), {
+    x: 100,
+    y: 100,
+    _dragonCd: 0,
+  });
+  FTDD.towerAttack(tower, [], {
+    spawnDragon: (d) => {
+      spawned = d;
+    },
+  });
+  ok('dragon towerAttack invokes spawnDragon', !!spawned && spawned.dps > 0, JSON.stringify(spawned));
+  ok('dragon sets cooldown after spawn', tower._dragonCd > 0, String(tower._dragonCd));
+}
+
 section('Match loop: gold, lives, win/lose');
 {
   const level = FTDD.getLevel('l01');
