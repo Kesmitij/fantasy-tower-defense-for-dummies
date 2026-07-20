@@ -125,16 +125,9 @@
         }
       }
 
+      // placement-hint element kept for compatibility; how-to banner is the primary guide
       const hint = document.getElementById('placement-hint');
-      if (hint) {
-        if (st.placingType) {
-          hint.classList.remove('hidden');
-          const def = FTDD.TOWERS[st.placingType];
-          hint.textContent = 'Placing ' + (def ? def.name : st.placingType) + ' — green = valid. Tap again to cancel.';
-        } else {
-          hint.classList.add('hidden');
-        }
-      }
+      if (hint) hint.classList.add('hidden');
     },
 
     buildWorkshop(save, onSelect) {
